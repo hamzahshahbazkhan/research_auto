@@ -1,0 +1,16 @@
+{
+  "title": "Advent of Code for Rust learners",
+  "summary": "Advent of Code is a December calendar of two-part programming puzzles, cut to 12 days in 2025. Here is what it is and a low-pressure routine for using it to learn Rust.",
+  "category": "inbox",
+  "slug": "advent-of-code-for-rust-learners",
+  "date": "2026-12-05",
+  "words": 590,
+  "sources": [
+    { "title": "Advent of Code — About", "url": "https://adventofcode.com/2026/about" },
+    { "title": "Wikipedia — Advent of Code", "url": "https://en.wikipedia.org/wiki/Advent_of_Code" },
+    { "title": "Forrest Smith — Learning Rust via Advent of Code", "url": "https://www.forrestthewoods.com/blog/learning-rust-via-advent-of-code" },
+    { "title": "Vitaly Bragilevsky — Advent of Code in Rust for the Rest of Us (JetBrains)", "url": "https://blog.jetbrains.com/rust/2024/11/29/advent-of-code-in-rust-for-the-rest-of-us" }
+  ],
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "job_id": "dd344cc7"
+}

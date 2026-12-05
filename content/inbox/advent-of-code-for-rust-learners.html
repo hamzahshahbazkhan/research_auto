@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Advent of Code for Rust learners</title>
+  <meta name="description" content="What Advent of Code is, how its 2025 format change affects beginners, and a practical routine for using the puzzles to learn Rust.">
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="site-title" href="../../index.html">Research notes</a>
+      <nav class="site-nav" aria-label="Site">
+        <a href="../../index.html">All notes</a>
+        <a href="../../inbox/index.html">Inbox</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="../../index.html">Index</a> / <a href="../../inbox/index.html">inbox</a> / Advent of Code for Rust learners
+    </nav>
+
+    <article class="article">
+      <header class="article-header">
+        <h1>Advent of Code for Rust learners</h1>
+        <p class="meta">
+          <time datetime="2026-12-05">5 December 2026</time>
+          <span>3 min read</span>
+          <a class="tag" href="../../inbox/index.html">inbox</a>
+        </p>
+      </header>
+
+      <div class="tldr">
+        <strong>In short</strong>
+        <p>Advent of Code is a December calendar of small programming puzzles: one
+        puzzle a day, each in two parts, solvable in any language. Since 2025 it runs
+        for 12 days, 1&ndash;12 December, and the global speed leaderboard is gone. For
+        learning Rust it works best as a low-pressure exercise: get parsing and sample
+        tests right, ignore the clock, then read other people&rsquo;s solutions.</p>
+      </div>
+
+      <nav class="toc" aria-label="Contents">
+        <strong>Contents</strong>
+        <ol>
+          <li><a href="#what-it-is">What it is</a></li>
+          <li><a href="#learning-rust">Why it suits Rust</a></li>
+          <li><a href="#routine">A routine that works</a></li>
+        </ol>
+      </nav>
+
+      <section class="section" id="what-it-is">
+        <h2 id="what-it-is">What it is</h2>
+        <p>Advent of Code has run every December since 2015, when Eric Wastl launched it
+        with daily puzzles wrapped in a story about elves preparing for Christmas [2].
+        Each day has two parts. You solve the first and submit an answer &mdash; usually
+        a number &mdash; and only then is the second part revealed; it reuses the same
+        input but often forces you to rethink the first approach [2][4]. Everyone gets a
+        different input, so answers are not shareable even though the puzzle text is the
+        same [2].</p>
+        <p>The format changed in 2025. The event now runs 12 puzzles, from 1 to 12
+        December, released at midnight EST (UTC&minus;5), and the global leaderboard has
+        been retired in favour of private ones [1][2]. Guides written before then still
+        describe &ldquo;25 days&rdquo; [4]; the official FAQ explains the cut as a workload
+        decision after ten years [1]. Past events remain online with no time limit, so a
+        missed December is not a lost one [2]. No computer science background is required
+        &mdash; just some programming knowledge &mdash; and every puzzle has a solution
+        that finishes in at most 15 seconds on ten-year-old hardware [1].</p>
+      </section>
+
+      <section class="section" id="learning-rust">
+        <h2 id="learning-rust">Why it suits Rust</h2>
+        <p>The problems are small and self-contained &mdash; read text, compute an integer
+        &mdash; which is the right size for practising ownership, iterators and the standard
+        collections without a framework in the way. The first wall is almost always
+        parsing. Forrest Smith, writing about learning Rust through Advent of Code, calls
+        it his first stumbling block: Rust strings are UTF-8, so there is no random
+        access, and the <code>chars</code> iterator is awkward; he ended up reaching for
+        the <code>regex</code> crate [3]. The second wall is the borrow checker, which
+        tends to appear when you iterate over a collection while mutating it [3].</p>
+        <p>The event&rsquo;s own advice is to test against the worked examples in the
+        puzzle text first, then build small cases you can verify by hand, and only then
+        ask for hints [1]. Wastl says plainly that it is fine to ignore speed entirely:
+        fast solves &ldquo;often look nothing like code that would pass a code
+        review&rdquo; [1]. Smith&rsquo;s conclusion is that reading other people&rsquo;s
+        solutions after getting his own working taught him a lot of Rust tricks [3].</p>
+      </section>
+
+      <section class="section" id="routine">
+        <h2 id="routine">A routine that works</h2>
+        <p>A few habits make the month easier, and they match the layout of the Rust
+        template JetBrains publishes for the event [4]:</p>
+        <ul>
+          <li>Use one Cargo project for the month, with each day in
+          <code>src/bin/01.rs</code> and its input in <code>input/01.txt</code> [4].</li>
+          <li>Keep the puzzle&rsquo;s sample input in the source and assert the expected
+          answer before running the real input [4].</li>
+          <li>Parse once into lines or a <code>Vec</code>, then write <code>part1</code>
+          and <code>part2</code> as separate functions over that data [4].</li>
+          <li>Use the Rust Playground for quick syntax questions instead of fighting a
+          full build [3].</li>
+          <li>Switch to <code>cargo run --release</code> when a naive simulation gets
+          slow, and commit after each part so you can experiment freely [4].</li>
+        </ul>
+        <p>A minimal shape for day one looks like this:</p>
+        <pre><code>use std::fs;
+
+fn part1(input: &amp;str) -&gt; u32 {
+    input.lines().filter_map(|line| line.parse::&lt;u32&gt;().ok()).sum()
+}
+
+fn main() {
+    let input = fs::read_to_string("input/day01.txt").unwrap();
+    println!("{}", part1(&amp;input));
+}</code></pre>
+        <p>The skeleton is the point: read the file, turn lines into numbers, and keep
+        the answer in a function you can test against the sample. Twelve days is short
+        enough to finish and long enough to meet the language properly.</p>
+      </section>
+
+      <section class="sources">
+        <h2 id="sources">Sources</h2>
+        <ol>
+          <li class="source"><a href="https://adventofcode.com/2026/about">Advent of Code &mdash; About</a></li>
+          <li class="source"><a href="https://en.wikipedia.org/wiki/Advent_of_Code">Wikipedia &mdash; Advent of Code</a></li>
+          <li class="source"><a href="https://www.forrestthewoods.com/blog/learning-rust-via-advent-of-code">Forrest Smith &mdash; Learning Rust via Advent of Code</a></li>
+          <li class="source"><a href="https://blog.jetbrains.com/rust/2024/11/29/advent-of-code-in-rust-for-the-rest-of-us">Vitaly Bragilevsky &mdash; Advent of Code in Rust for the Rest of Us (JetBrains)</a></li>
+        </ol>
+      </section>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>Written and published from a private homelab. Sources are listed with each note.</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>DNS: the history, the wire, and why it still works</title>
+  <meta name="description" content="From HOSTS.TXT and the 1983 RFCs to the first .com, the 12-byte header, compression pointers, 13 root identities and the 2016 IANA transition.">
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="site-title" href="../../index.html">Research notes</a>
+      <nav class="site-nav" aria-label="Site">
+        <a href="../../index.html">All notes</a>
+        <a href="../../inbox/index.html">Inbox</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="../../index.html">Index</a> / <a href="../../inbox/index.html">inbox</a> / DNS: the history, the wire, and why it still works
+    </nav>
+
+    <article class="article">
+      <header class="article-header">
+        <h1>DNS: the history, the wire, and why it still works</h1>
+        <p class="meta">
+          <time datetime="2026-12-05">5 December 2026</time>
+          <span>7 min read</span>
+          <a class="tag" href="../../inbox/index.html">inbox</a>
+        </p>
+      </header>
+
+      <div class="tldr">
+        <strong>In short</strong>
+        <p>DNS began in 1983 as a replacement for one centrally maintained hosts file, and the
+        1987 specification that replaced the first drafts still defines the protocol. The first
+        generic top-level domains opened in January 1985, with symbolics.com following in March.
+        A name lookup is a delegated, cached, typed database queried through a binary format
+        compact enough to fit in one packet.</p>
+      </div>
+
+      <nav class="toc" aria-label="Contents">
+        <strong>Contents</strong>
+        <ol>
+          <li><a href="#before-dns">Before DNS: one file against the network</a></li>
+          <li><a href="#two-rfcs">1983: the design in two RFCs</a></li>
+          <li><a href="#first-domains">1985: the first names and the trivia trap</a></li>
+          <li><a href="#wire-format">What a query looks like on the wire</a></li>
+          <li><a href="#records-and-roots">Records, roots and the modern layer</a></li>
+        </ol>
+      </nav>
+
+      <section class="section" id="before-dns">
+        <h2 id="before-dns">Before DNS: one file against the network</h2>
+        <p>Every host on the early ARPANET got its name from a single text file. Hosts were
+        registered with the Network Information Center and listed in a global table kept on the
+        SRI-NIC host, which sites downloaded by FTP [1]. Paul Mockapetris wrote in RFC 882 that
+        the size of this table, and especially the frequency of updates, was &ldquo;near the
+        limit of manageability&rdquo; [1].</p>
+        <p>RFC 1034 later put a number on the problem: the total bandwidth needed to distribute
+        one new version of the file was proportional to the square of the number of hosts [3].
+        Growth was not only a bandwidth problem. Local networks of workstations were replacing
+        time-shared hosts, and organisations were administering their own names and addresses
+        while still waiting for the NIC to edit the central file before the rest of the Internet
+        could see a change [3]. Mail made it worse: mailbox addresses had accumulated routes and
+        forwarding tricks that every sender had to understand [1].</p>
+        <p>Earlier proposals, including RFC 799, RFC 819 and RFC 830, had converged on the same
+        idea: a hierarchical namespace with dots separating the levels [3]. RFC 882 turned that
+        idea into a distributed database.</p>
+      </section>
+
+      <section class="section" id="two-rfcs">
+        <h2 id="two-rfcs">1983: the design in two RFCs</h2>
+        <p>November 1983 produced the plan and the specifications: RFC 881, Jon Postel&rsquo;s
+        schedule for introducing domain-style names, and the pair from Mockapetris &mdash;
+        RFC 882 for concepts, RFC 883 for implementation [1][2]. RFC 882 names the three parts
+        that remain the vocabulary of every DNS explanation [1]: the domain name space, a tree
+        of names and typed resource records; name servers, programs authoritative for pieces of
+        the tree called zones; and resolvers, programs that ask servers and follow referrals.</p>
+        <p>The split between iterative and recursive resolution was there from the start. A
+        server could refer a client to another server, or chase the answer itself; RFC 882
+        required the iterative approach and made recursion optional [1]. Caching was not an
+        afterthought: records carried a time to live so a resolver could keep an answer without
+        asking again [1].</p>
+        <p>Four years of running code led to the revision that stuck. RFC 1034 and RFC 1035,
+        both dated November 1987 and both still Internet Standard STD 13, obsoleted RFCs 882,
+        883 and 973 [3][4]. RFC 1034 says the design had evolved &ldquo;based on experience with
+        several implementations&rdquo; [3]. Its goals read like a checklist for everything that
+        followed: names must not contain addresses or routes; the database must be distributed
+        with local caching; every record must be typed and tagged with a class; and the system
+        must work for personal computers as well as large time-shared hosts [3].</p>
+      </section>
+
+      <section class="section" id="first-domains">
+        <h2 id="first-domains">1985: the first names and the trivia trap</h2>
+        <p>The protocol existed before the names did. RFC 920, published in October 1984, set
+        the initial top-level domains: ARPA as a temporary home for existing hosts, then GOV,
+        EDU, COM, MIL and ORG, plus two-letter country codes from ISO 3166 [2]. COM stood for
+        commercial and ORG for organisation; the memo expected a top-level domain to have more
+        than 500 hosts and a second-level domain more than 50 [2]. It also expected ARPA to
+        disappear, which is a useful reminder that the first plan was not meant to be
+        permanent [2].</p>
+        <p>The generic domains opened in January 1985. INWX&rsquo;s history of the first
+        registrations puts nordu.net first, registered on 1 January by the Nordic research network,
+        and symbolics.com second on 15 March 1985 [5]. Symbolics made Lisp machines, went
+        bankrupt in 1996, and sold the name in 2009 [5]. The safer trivia line is therefore that
+        symbolics.com is the first .com, not necessarily the first domain name overall.</p>
+        <p>The early list is a snapshot of who had network access [5]: bbn.com, berkeley.edu,
+        cmu.edu, purdue.edu, rice.edu and ucla.edu all on 24 April 1985; mit.edu on 23 May;
+        harvard.edu on 27 June. Apple arrived on 19 February 1987 [5]. Registration was still a
+        manual, institutional process rather than a retail product.</p>
+      </section>
+
+      <section class="section" id="wire-format">
+        <h2 id="wire-format">What a query looks like on the wire</h2>
+        <p>Underneath the history is a compact binary protocol. A DNS message has a 12-byte
+        header followed by four sections: question, answer, authority and additional [4]. The
+        header carries an ID, flags, and four counts. A standard query for www.example.com is
+        only 33 bytes, and RFC 8484 uses exactly that example [8]:</p>
+        <pre><code>00 00 01 00 00 01 00 00  00 00 00 00 03 77 77 77
+07 65 78 61 6d 70 6c 65  03 63 6f 6d 00 00 01 00
+01</code></pre>
+        <p>Decoded field by field, it is refreshingly small:</p>
+        <ul>
+          <li><code>00 00</code> &mdash; ID 0.</li>
+          <li><code>01 00</code> &mdash; flags: this is a query (QR=0), standard opcode, with
+          recursion desired (RD=1).</li>
+          <li><code>00 01</code> &mdash; one question; the answer, authority and additional
+          counts are zero.</li>
+          <li><code>03 77 77 77 &hellip;</code> &mdash; labels: 3www, 7example, 3com, then a
+          zero byte for the root.</li>
+          <li><code>00 01 00 01</code> &mdash; QTYPE 1 (A) and QCLASS 1 (IN).</li>
+        </ul>
+        <p>That is the whole request: 12 bytes of header and 21 bytes of name and question. The
+        answer uses a trick that keeps DNS inside small packets. RFC 1035 allows a domain name
+        or a suffix to be replaced by a two-byte pointer: the top two bits are 11 and the
+        remaining 14 bits are an offset from the start of the message [4]. In RFC 8484&rsquo;s
+        response, <code>c0 0c</code> points to offset 12, the beginning of the question name,
+        instead of repeating www.example.com [8]. The answer carries a TTL of 3,709 seconds and
+        a 16-byte IPv6 address [8].</p>
+        <p>The size limits are part of the design: labels up to 63 octets, full names up to 255,
+        a TTL that is a positive signed 32-bit value, and UDP messages of at most 512 octets
+        [4]. That last limit was later relaxed by EDNS(0), as RFC 8484 notes [8].</p>
+        <p>Put the pieces together and resolution is a short walk. A stub resolver asks a
+        recursive resolver; that resolver starts from a root server and follows referrals
+        downward, with the root pointing to the servers for the top-level domain and those
+        pointing to the zone authoritative for the name [4]. The answer returns with a TTL, and
+        every hop may cache it [4]. Iterative resolution is the server-to-server style;
+        recursive resolution is the favour a resolver does for a stub client [1].</p>
+      </section>
+
+      <section class="section" id="records-and-roots">
+        <h2 id="records-and-roots">Records, roots and the modern layer</h2>
+        <p>The 1987 spec defined the record types that still carry most of the Internet [4]:
+        A (1) a host address; NS (2) an authoritative name server; CNAME (5) an alias; SOA (6)
+        the start of a zone of authority; PTR (12) a pointer, used for reverse lookups; MX (15)
+        a mail exchange; TXT (16) arbitrary text. A few rules follow from the format rather
+        than from policy. MX preference is a 16-bit number where lower is better [4]. A CNAME
+        node may have no other data, so an alias cannot also hold an A record [3]. Reverse names
+        put the address backwards, so 10.2.0.52 lives at 52.0.2.10.IN-ADDR.ARPA [4].</p>
+        <p>The root is the other half of the story. There are 13 root name servers, letters A
+        through M, operated by 12 independent organisations [6]. But there are not 13 machines:
+        as of 5 December 2026 the system had 2,047 operational instances, and A-root alone was
+        listed at 56 sites [6]. A-root&rsquo;s addresses are 198.41.0.4 and
+        2001:503:ba3e::2:30 [6]. One address served from many locations &mdash; anycast &mdash;
+        is how a fixed list of 13 names survives a global network.</p>
+        <p>Governance changed without changing the protocol. ICANN had performed the IANA
+        functions under a contract with the US Department of Commerce, a transition process
+        underway since 1998; on 1 October 2016 the contract expired, and stewardship passed to
+        the global multistakeholder community [7]. ICANN&rsquo;s announcement stressed that
+        users would see no difference online [7].</p>
+        <p>Transport is the newest layer. DNS over HTTPS, published as a Proposed Standard in
+        RFC 8484 in October 2018, maps each query-response pair to an HTTP exchange protected by
+        TLS [8]. Its stated use cases are preventing on-path devices from interfering with DNS
+        and letting web applications query DNS safely [8]. It does not replace DNSSEC: RFC 8484
+        is explicit that DoH protects the connection while DNSSEC protects the integrity of the
+        answer, and that the two solve different problems [8].</p>
+        <p>If you remember one sentence, make it this: DNS is delegation, caching and typed
+        records, wrapped in a binary format small enough to fit in a single packet.</p>
+      </section>
+
+      <section class="sources">
+        <h2 id="sources">Sources</h2>
+        <ol>
+          <li class="source"><a href="https://www.rfc-editor.org/rfc/rfc882">RFC Editor &mdash; RFC 882: Domain Names: Concepts and Facilities</a></li>
+          <li class="source"><a href="https://www.rfc-editor.org/rfc/rfc920">RFC Editor &mdash; RFC 920: Domain Requirements</a></li>
+          <li class="source"><a href="https://www.rfc-editor.org/rfc/rfc1034">RFC Editor &mdash; RFC 1034: Domain Names: Concepts and Facilities</a></li>
+          <li class="source"><a href="https://www.rfc-editor.org/rfc/rfc1035">RFC Editor &mdash; RFC 1035: Domain Names: Implementation and Specification</a></li>
+          <li class="source"><a href="https://www.inwx.com/en/blog/first-ever-registered-domain-names">INWX &mdash; The First Ever Registered Domain Names</a></li>
+          <li class="source"><a href="https://root-servers.org/">Root Server Operators &mdash; root-servers.org</a></li>
+          <li class="source"><a href="https://www.icann.org/en/announcements/details/stewardship-of-iana-functions-transitions-to-global-internet-community-as-contract-with-us-government-ends-1-10-2016-en">ICANN &mdash; Stewardship of IANA Functions Transitions to Global Internet Community</a></li>
+          <li class="source"><a href="https://www.rfc-editor.org/rfc/rfc8484">RFC Editor &mdash; RFC 8484: DNS Queries over HTTPS (DoH)</a></li>
+        </ol>
+      </section>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>Written and published from a private homelab. Sources are listed with each note.</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "title": "DNS: the history, the wire, and why it still works",
+  "summary": "DNS replaced a single centrally edited hosts file with a delegated, cached database, specified in 1983 and rewritten in 1987. The note traces the first domain registrations, decodes a 33-byte query, and explains the 13 root identities and the 2016 IANA transition.",
+  "category": "inbox",
+  "slug": "dns-history-and-wire-format",
+  "date": "2026-12-05",
+  "words": 1430,
+  "sources": [
+    { "title": "RFC Editor — RFC 882: Domain Names: Concepts and Facilities", "url": "https://www.rfc-editor.org/rfc/rfc882" },
+    { "title": "RFC Editor — RFC 920: Domain Requirements", "url": "https://www.rfc-editor.org/rfc/rfc920" },
+    { "title": "RFC Editor — RFC 1034: Domain Names: Concepts and Facilities", "url": "https://www.rfc-editor.org/rfc/rfc1034" },
+    { "title": "RFC Editor — RFC 1035: Domain Names: Implementation and Specification", "url": "https://www.rfc-editor.org/rfc/rfc1035" },
+    { "title": "INWX — The First Ever Registered Domain Names", "url": "https://www.inwx.com/en/blog/first-ever-registered-domain-names" },
+    { "title": "Root Server Operators — root-servers.org", "url": "https://root-servers.org/" },
+    { "title": "ICANN — Stewardship of IANA Functions Transitions to Global Internet Community", "url": "https://www.icann.org/en/announcements/details/stewardship-of-iana-functions-transitions-to-global-internet-community-as-contract-with-us-government-ends-1-10-2016-en" },
+    { "title": "RFC Editor — RFC 8484: DNS Queries over HTTPS (DoH)", "url": "https://www.rfc-editor.org/rfc/rfc8484" }
+  ],
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "job_id": "9c3cf75d"
+}

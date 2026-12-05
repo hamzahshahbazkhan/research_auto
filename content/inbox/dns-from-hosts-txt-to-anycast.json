@@ -1,0 +1,24 @@
+{
+  "title": "DNS from HOSTS.TXT to anycast: history, mechanics and trivia",
+  "summary": "Why DNS replaced a single hosts file, how a lookup walks the tree, what records and TTLs really mean, and the dates and numbers worth remembering.",
+  "category": "inbox",
+  "slug": "dns-from-hosts-txt-to-anycast",
+  "date": "2026-12-05",
+  "words": 3050,
+  "sources": [
+    { "title": "RFC Editor — RFC 1034: Domain Names: Concepts and Facilities", "url": "https://www.rfc-editor.org/rfc/rfc1034" },
+    { "title": "RFC Editor — RFC 882: Domain Names: Concepts and Facilities", "url": "https://www.rfc-editor.org/rfc/rfc882" },
+    { "title": "RFC Editor — RFC 1035: Domain Names: Implementation and Specification", "url": "https://www.rfc-editor.org/rfc/rfc1035" },
+    { "title": "RFC Editor — RFC 920: Domain Requirements", "url": "https://www.rfc-editor.org/rfc/rfc920" },
+    { "title": "INWX — The First Ever Registered Domain Names", "url": "https://www.inwx.com/en/blog/first-ever-registered-domain-names" },
+    { "title": "RFC Editor — RFC 6891: Extension Mechanisms for DNS (EDNS(0))", "url": "https://www.rfc-editor.org/rfc/rfc6891" },
+    { "title": "RFC Editor — RFC 8484: DNS Queries over HTTPS (DoH)", "url": "https://www.rfc-editor.org/rfc/rfc8484" },
+    { "title": "RFC Editor — RFC 2308: Negative Caching of DNS Queries (DNS NCACHE)", "url": "https://www.rfc-editor.org/rfc/rfc2308" },
+    { "title": "Root Server Technical Operations Association — root-servers.org", "url": "https://root-servers.org/" },
+    { "title": "ICANN — Stewardship of IANA Functions Transitions to Global Internet Community", "url": "https://www.icann.org/en/announcements/details/stewardship-of-iana-functions-transitions-to-global-internet-community-as-contract-with-us-government-ends-1-10-2016-en" },
+    { "title": "RFC Editor — RFC 4033: DNS Security Introduction and Requirements", "url": "https://www.rfc-editor.org/rfc/rfc4033" },
+    { "title": "RFC Editor — RFC 5452: Measures for Making DNS More Resilient against Forged Answers", "url": "https://www.rfc-editor.org/rfc/rfc5452" }
+  ],
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "job_id": "4a43c140"
+}

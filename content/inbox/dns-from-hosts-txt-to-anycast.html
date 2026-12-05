@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>DNS from HOSTS.TXT to anycast: history, mechanics and trivia</title>
+  <meta name="description" content="Why DNS replaced a single hosts file, how a lookup walks the tree, what the records and TTLs really mean, and the numbers and dates worth remembering.">
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="site-title" href="../../index.html">Research notes</a>
+      <nav class="site-nav" aria-label="Site">
+        <a href="../../index.html">All notes</a>
+        <a href="../../inbox/index.html">Inbox</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="../../index.html">Index</a> / <a href="../../inbox/index.html">inbox</a> / DNS from HOSTS.TXT to anycast
+    </nav>
+
+    <article class="article">
+      <header class="article-header">
+        <h1>DNS from HOSTS.TXT to anycast: history, mechanics and trivia</h1>
+        <p class="meta">
+          <time datetime="2026-12-05">5 December 2026</time>
+          <span>15 min read</span>
+          <a class="tag" href="../../inbox/index.html">inbox</a>
+        </p>
+      </header>
+
+      <div class="tldr">
+        <strong>In short</strong>
+        <p>DNS replaced one centrally edited hosts file with a delegated, cached, typed database, and the 1987 specification still governs the wire. The first generic domains appeared in 1985, but the familiar claim that <code>symbolics.com</code> was the first domain is only true for <code>.com</code>. Mastering DNS means holding four ideas together: delegation, caching, record grammar and the security layer added later.</p>
+      </div>
+
+      <nav class="toc" aria-label="Contents">
+        <strong>Contents</strong>
+        <ol>
+          <li><a href="#before-dns">Before DNS: one file against the network</a></li>
+          <li><a href="#two-rfcs">1983 to 1987: two drafts, one standard</a></li>
+          <li><a href="#first-names">1985: the first names and the trivia traps</a></li>
+          <li><a href="#resolution-walk">How a lookup actually happens</a></li>
+          <li><a href="#record-grammar">Names, records and the rules that bite</a></li>
+          <li><a href="#ttl-and-negative-caching">TTLs, negative caching and stale answers</a></li>
+          <li><a href="#root-and-governance">Thirteen names, thousands of machines</a></li>
+          <li><a href="#security-layer">Poisoning, DNSSEC and encrypted transport</a></li>
+          <li><a href="#mastery-drill">The mastery drill: commands, numbers, trivia</a></li>
+        </ol>
+      </nav>
+
+      <section class="section" id="before-dns">
+        <h2 id="before-dns">Before DNS: one file against the network</h2>
+        <p>Every host on the early ARPANET got its name from a single text file. Hosts were registered with the Network Information Center, listed in HOSTS.TXT on the SRI-NIC machine, and every site downloaded the whole table by FTP [1][2]. Paul Mockapetris described the situation in RFC 882: the size of the table, and especially the frequency of updates, was &ldquo;near the limit of manageability&rdquo; [2].</p>
+        <p>RFC 1034 later put arithmetic on the problem. The total bandwidth needed to distribute one new version of the file was proportional to the square of the number of hosts, and even with multiple levels of FTP the outgoing load on the NIC was considerable [1]. The organisational cost was worse than the bandwidth. Local networks of workstations were replacing time-shared hosts, and organisations administering their own names and addresses still had to wait for the NIC to edit the central file before the rest of the Internet could see a change [1].</p>
+        <p>Mail was the second driver. Mailbox addresses had accumulated routes and forwarding hosts, forcing senders to understand multiple address formats and ad hoc tricks for passing specifications through intermediaries [2]. Earlier proposals, including IEN-116, RFC 799, RFC 819 and RFC 830, had converged on a hierarchical namespace with dots separating the levels [1]. RFC 882 turned that idea into a distributed database.</p>
+        <p>The design goals are worth reading as a checklist, because most later DNS arguments are really arguments about them. Names must not contain addresses, routes or similar network identifiers. The database must be distributed, with local caching, because collecting a consistent copy of everything becomes more expensive as it grows. All data must be tagged with a type, and with a class so that different protocol families can share the namespace. Name service must be independent of the transport underneath. And it must work for personal computers as well as large time-shared hosts [1].</p>
+      </section>
+
+      <section class="section" id="two-rfcs">
+        <h2 id="two-rfcs">1983 to 1987: two drafts, one standard</h2>
+        <p>November 1983 produced RFC 882 for concepts and RFC 883 for implementation [2]. RFC 882 names the three components that still organise every explanation: the domain name space and its typed resource records; name servers, which are authoritative for pieces of the tree called zones; and resolvers, which ask servers and follow referrals [1][2].</p>
+        <p>The split between iterative and recursive resolution was there from the start. A server could refer a client onward, or chase the answer itself; the iterative approach was required and recursion was optional [1][2]. Caching was not an afterthought either: records carried a time to live so a resolver could keep an answer without asking again [2].</p>
+        <p>Four years of running code led to the revision that stuck. RFC 1034 and RFC 1035, both dated November 1987 and both still Internet Standard STD 13, obsoleted RFCs 882, 883 and 973 [1][3]. RFC 1034 says the design had evolved &ldquo;based on experience with several implementations&rdquo; [1]. The pair is a deliberate division of labour: 1034 explains concepts and facilities, 1035 specifies the wire format and the master file [1][3].</p>
+        <p>One architectural choice deserves more attention than it usually gets. The 1987 specification requires every zone to be available on at least two servers [1]. Redundancy was built into the design before anycast, before DNSSEC, and before the modern root server system. The protocol assumes that a single machine will fail.</p>
+      </section>
+
+      <section class="section" id="first-names">
+        <h2 id="first-names">1985: the first names and the trivia traps</h2>
+        <p>RFC 920, published in October 1984, set out the first top-level domains: ARPA as a temporary home for the existing Internet hosts, then GOV, EDU, COM, MIL and ORG as categories, plus two-letter country codes taken from ISO 3166 [4]. It expected a top-level domain to have more than 500 hosts and a second-level domain more than 50 [4].</p>
+        <p>Two details age badly. The memo expected ARPA to disappear and even guessed there would one day be an ARPA.ORG [4]. And the registration form asked for &ldquo;the name of the domain (up to 12 characters)&rdquo;, a procedural limit rather than a protocol one [4]. The 1987 wire format allows labels of 63 octets and names of 255 [3].</p>
+        <p>NET is absent from RFC 920's list, yet <code>nordu.net</code> is dated 1 January 1985 [4][5]. The generic domains opened in January 1985 [5]. INWX's registry history puts <code>nordu.net</code> first, registered by the Nordic research network, and <code>symbolics.com</code> second on 15 March 1985 [5]. That makes the popular line, that <code>symbolics.com</code> was the first domain, true only for <code>.com</code>. Symbolics made Lisp machines, went bankrupt in 1996, and sold the name in 2009 [5].</p>
+        <p>The early list is a snapshot of who had network access: <code>bbn.com</code>, <code>berkeley.edu</code>, <code>cmu.edu</code>, <code>purdue.edu</code>, <code>rice.edu</code> and <code>ucla.edu</code> on 24 April 1985; <code>mit.edu</code> on 23 May; <code>harvard.edu</code> on 27 June [5]. Apple arrived on 19 February 1987 [5]. The oldest German domain in the same history is <code>uni-dortmund.de</code>, registered on 5 November 1986 [5]. Registration was still a manual, institutional process, not a retail product.</p>
+        <p>If you want a single trivia answer that will not embarrass you: the first registered domain name is usually given as <code>nordu.net</code> on 1 January 1985, while <code>symbolics.com</code> on 15 March 1985 is the first <code>.com</code> [5]. The disagreement in popular accounts comes from conflating the two records.</p>
+      </section>
+
+      <section class="section" id="resolution-walk">
+        <h2 id="resolution-walk">How a lookup actually happens</h2>
+        <p>Resolution is a walk down a tree, with caching at every step. A stub resolver on the client sends a recursive query to a caching resolver; the stub is deliberately minimal and offloads most of the work [3]. The recursive resolver starts with a configured name server, the root hints, and asks it [1]. The root does not know <code>www.example.com</code>. It returns a referral to the servers for <code>.com</code>, placing their NS records in the authority section and glue addresses in the additional section so the resolver does not have to resolve the server's own name first [1]. The resolver repeats the question to the <code>.com</code> servers, gets a referral to <code>example.com</code>'s authoritative servers, and asks those [1].</p>
+        <p>Two words get confused. Iterative resolution is server-to-server: each answer is a referral and the asker pursues it. Recursive resolution is the favour a resolver does for a stub client: it chases the chain and returns one final answer [1]. RFC 1034 requires implementations to support the iterative style and makes recursion optional [1]. A stub normally sets the recursion-desired bit and lets the resolver do the chasing [3].</p>
+        <p>Every answer carries a TTL, and every hop may cache it [1]. That is why a change can appear to propagate unevenly: some resolvers still hold the old RRset while others have already fetched the new one. The TTL is set by the zone that owns the data, not by the resolver.</p>
+        <p>Underneath the walk is a compact binary message. The header is 12 octets: an ID, flags, and four 16-bit counts for the question, answer, authority and additional sections [3].</p>
+        <table>
+          <thead>
+            <tr><th>Field</th><th>Octets</th><th>What it does</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>ID</td><td>2</td><td>Matches responses to queries</td></tr>
+            <tr><td>Flags</td><td>2</td><td>QR, opcode, AA, TC, RD, RA, RCODE</td></tr>
+            <tr><td>QDCOUNT</td><td>2</td><td>Number of questions</td></tr>
+            <tr><td>ANCOUNT</td><td>2</td><td>Number of answer records</td></tr>
+            <tr><td>NSCOUNT</td><td>2</td><td>Number of authority records</td></tr>
+            <tr><td>ARCOUNT</td><td>2</td><td>Number of additional records</td></tr>
+          </tbody>
+        </table>
+        <p>A standard query for <code>www.example.com</code> is only 33 bytes, the example RFC 8484 uses [7]:</p>
+        <pre><code>00 00 01 00 00 01 00 00  00 00 00 00 03 77 77 77
+07 65 78 61 6d 70 6c 65  03 63 6f 6d 00 00 01 00
+01</code></pre>
+        <p>Decoded, it is refreshingly small. <code>00 00</code> is ID 0. <code>01 00</code> sets the recursion-desired bit and leaves the rest clear. <code>00 01</code> says there is one question. Then come length-prefixed labels: 3www, 7example, 3com, and a zero byte for the root. The final <code>00 01 00 01</code> is QTYPE 1 (A) and QCLASS 1 (IN) [7].</p>
+        <p>Compression keeps responses small. A domain name or suffix can be replaced by a two-byte pointer whose top two bits are <code>11</code> and whose remaining 14 bits are an offset from the start of the message [3]. In the RFC 8484 response, <code>c0 0c</code> points back to offset 12, the beginning of the question name, instead of repeating <code>www.example.com</code> [7].</p>
+        <p>Size limits explain much of the later history: labels up to 63 octets, names up to 255, and UDP messages of at most 512 octets [3]. EDNS(0) lifts the UDP limit by advertising a larger payload in an OPT pseudo-RR, type 41, with 4096 octets suggested as a starting point [6]. It also supplies extra flag space that later extensions, including DNSSEC, depend on [6].</p>
+      </section>
+
+      <section class="section" id="record-grammar">
+        <h2 id="record-grammar">Names, records and the rules that bite</h2>
+        <p>Names are sequences of labels. Each label is length-prefixed, the root is the zero-length label, and the printed form separates labels with dots [1][3]. Comparisons are case-insensitive [1][3]. A trailing dot marks an absolute name; without it, software may append a search suffix [1]. That single dot is behind a surprising number of &ldquo;wrong&rdquo; answers in zone files and configuration.</p>
+        <p>Every resource record has an owner, type, class, TTL and RDATA [3]. The 1987 core types are still the ones you use daily [3]:</p>
+        <table>
+          <thead>
+            <tr><th>Type</th><th>Code</th><th>Meaning</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>A</td><td>1</td><td>IPv4 host address</td></tr>
+            <tr><td>NS</td><td>2</td><td>Authoritative name server</td></tr>
+            <tr><td>CNAME</td><td>5</td><td>Canonical name for an alias</td></tr>
+            <tr><td>SOA</td><td>6</td><td>Start of a zone of authority</td></tr>
+            <tr><td>PTR</td><td>12</td><td>Pointer, used for reverse lookups</td></tr>
+            <tr><td>MX</td><td>15</td><td>Mail exchange</td></tr>
+            <tr><td>TXT</td><td>16</td><td>Arbitrary text strings</td></tr>
+          </tbody>
+        </table>
+        <p>Address records come in A (IPv4) and AAAA (IPv6) forms [3][6]. Several rules follow from the format rather than from policy. A CNAME node may have no other data, so an alias cannot also hold an A record [1]. MX preference is a 16-bit number where lower is better [1][3]. Reverse names put the address backwards, so <code>10.2.0.52</code> lives at <code>52.0.2.10.IN-ADDR.ARPA</code> [3]. A wildcard <code>*</code> matches exactly one label, not zero and not several [2].</p>
+        <p>A zone is not the same thing as a domain. A zone is the connected region left after cuts are made in the namespace, and a domain can contain many zones [1]. The zone's apex is marked by its SOA record, which carries the serial, refresh, retry, expire and minimum fields [3]. The serial is the zone's version number, and zone transfers preserve it [3].</p>
+        <pre><code>$TTL 3600
+@   IN  SOA ns1.example.com. hostmaster.example.com. (
+        2026120501 ; serial
+        7200       ; refresh
+        3600       ; retry
+        1209600    ; expire
+        300 )      ; negative TTL
+    IN  NS  ns1.example.com.
+    IN  NS  ns2.example.com.
+www IN  A   192.0.2.10
+www IN  AAAA 2001:db8::10
+mail IN MX  10 mail.example.com.</code></pre>
+        <p>The <code>$TTL</code> directive and the modern meaning of the SOA minimum field both come from RFC 2308, not from the 1987 spec [8]. That is the next trap.</p>
+      </section>
+
+      <section class="section" id="ttl-and-negative-caching">
+        <h2 id="ttl-and-negative-caching">TTLs, negative caching and stale answers</h2>
+        <p>TTL is the only knob that decides how long the world may remember an answer. It is set by the zone that owns the data, and a resolver decrements it as time passes [1]. Zero means the record may be used only for the transaction in progress and must not be cached [3]. If a change is planned, RFC 1034's advice is to lower the TTL before the change and raise it afterwards [1].</p>
+        <p>Negative answers are cached too, and that is where most surprises come from. RFC 2308 defines two kinds: NXDOMAIN, meaning the name does not exist, and NODATA, meaning the name exists but has no records of the requested type [8]. In both cases the authoritative server puts the zone's SOA record in the authority section, and the negative TTL is the lower of the SOA record's own TTL and the SOA MINIMUM field [8].</p>
+        <p>MINIMUM has a messy history. RFC 1035 described it as a floor for every TTL in the zone; implementations disagreed about how to apply it, and RFC 2308 deprecated that reading, repurposed the field for negative answers, and added the <code>$TTL</code> directive for default positive TTLs [3][8]. Old documentation and some provider control panels still use the old wording, so it is worth checking which meaning a tool assumes.</p>
+        <p>RFC 2308 recommends one to three hours for negative TTLs and calls values above one day problematic [8]. It caps caching of a server failure at five minutes [8], and notes that the protocol can express TTLs of up to about 68 years [8]. That last number is not purely theoretical: early BIND bugs made <code>99999999</code> a popular TTL, which is exactly why resolvers grew maximum-TTL sanity checks [8].</p>
+        <p>The history in RFC 2308 is worth knowing for its own sake. It credits CHIVES, released in late 1987, as the first resolver to implement negative caching, and describes the idea being worked out in conversation with Mockapetris about his earlier JEEVES resolver [8]. The basic strategy was to cache authoritative errors keyed by the exact query parameters, with a cache TTL taken from the SOA minimum [8].</p>
+        <p>Practical rule: if a record you just created still returns NXDOMAIN, you are probably looking at a cached negative answer. Wait out <code>min(SOA MINIMUM, SOA TTL)</code>, or query the authoritative server directly instead of your usual resolver.</p>
+      </section>
+
+      <section class="section" id="root-and-governance">
+        <h2 id="root-and-governance">Thirteen names, thousands of machines</h2>
+        <p>The root is the top of the namespace, and its server system is smaller and stranger than the phrase &ldquo;13 root servers&rdquo; suggests. There are 13 identities, A through M, operated by 12 independent organisations [9]. As of 5 December 2026 the system had 2,047 operational instances [9]. A-root alone listed 56 sites, all answering <code>198.41.0.4</code> and <code>2001:503:ba3e::2:30</code> [9].</p>
+        <p>One address answered from many locations is anycast. The 13 identifiers are the stable names that resolvers ship in their configuration; the instances behind them are the actual machines. Thirteen is a deployment convention, not a field in the DNS header: nothing in RFC 1035 fixes the number, and the operational list is the thing that does [3][9]. The practical consequence is that &ldquo;the root servers went down&rdquo; is rarely true in the way it sounds. A resolver only needs one reachable root address to start; referrals teach it the rest [1].</p>
+        <p>Twelve organisations for thirteen letters also means at least one operator runs more than one identity [9]. That is the arithmetic behind another common trivia question, and it is why the count of names, the count of operators and the count of machines are three different numbers.</p>
+        <p>Governance changed without changing the protocol. ICANN had performed the IANA functions under a contract with the US Department of Commerce, a process underway since 1998; on 1 October 2016 the contract expired and stewardship passed to the global multistakeholder community [10]. ICANN's announcement stressed that users would see no difference online [10]. The protocol did not change that day, but the question of who coordinates the unique identifiers did.</p>
+      </section>
+
+      <section class="section" id="security-layer">
+        <h2 id="security-layer">Poisoning, DNSSEC and encrypted transport</h2>
+        <p>DNS was designed for a trusting network. A resolver accepts a response when four things match: the question section, the 16-bit ID, the source address it sent to, and the destination port it sent from [12]. The first response that matches wins [12].</p>
+        <p>That is a small search space. A 16-bit ID takes on average 32,768 guesses, and some implementations used only 14 bits [12]. If the source port is fixed at 53, the attacker needs only the ID. Randomising the source port adds up to 16 more bits: RFC 5452 calculates that at 7,000 forged packets per second, a fixed port gives a 50% chance in about 7 seconds, while a random port pushes it to about 116 hours [12]. The same document recommends accepting only in-domain records, which blunts the additional-section trick [12], and suggests falling back to TCP when spoofing is suspected [12].</p>
+        <p>DNSSEC is the cryptographic fix. It adds origin authentication and integrity, not confidentiality: it proves that an answer came from the zone and was not altered, but anyone can still read the query [11]. It adds four record types, RRSIG, DNSKEY, DS and NSEC, plus the AD and CD header bits, and it requires EDNS(0) and the DO bit [11].</p>
+        <p>The chain runs DNSKEY to DS to DNSKEY to RRset: a parent's DS record hashes a child's DNSKEY, and that key signs the child's data [11]. A validating resolver needs a trust anchor, normally the root's key, and sorts every answer into Secure, Insecure, Bogus or Indeterminate [11]. The limits matter. DNSSEC does not stop denial of service, does not sign glue at zone cuts, and NSEC lets anyone walk a zone and enumerate its names [11]. Bad configuration can make a legitimate zone unreachable [11].</p>
+        <p>Encrypted transport is a separate axis. DoH maps each DNS query-response pair to an HTTPS exchange, with the DNS message carried as <code>application/dns-message</code> [7]. It hides queries from on-path devices and lets web applications use DNS safely; DNS over TLS gives similar protection [7]. DoH is not DNSSEC. TLS protects the connection to the resolver, while DNSSEC protects the answer's integrity end to end, and the two are independent [7]. HTTP caches add a wrinkle: the freshness lifetime must not exceed the smallest TTL in the answer, or the SOA minimum for a negative answer [7].</p>
+        <p>One summary is worth memorising: DNSSEC signs the answer; DoH hides the question. Neither replaces the other, and neither fixes a zone that is simply misconfigured.</p>
+      </section>
+
+      <section class="section" id="mastery-drill">
+        <h2 id="mastery-drill">The mastery drill: commands, numbers, trivia</h2>
+        <p>These commands answer most operational questions. The comments say what to look for.</p>
+        <pre><code>dig example.com A              # flags, TTLs, authority section
+dig example.com MX +short      # values only
+dig @198.41.0.4 com NS         # ask a root server; expect a referral
+dig +trace www.example.com     # perform the whole iterative walk
+dig +norecurse @192.0.2.53 example.com   # use the cache, do not recurse
+dig -x 192.0.2.10              # build the IN-ADDR.ARPA name
+dig example.com DNSKEY +dnssec # request DNSSEC records</code></pre>
+        <p><code>+trace</code> is the single most useful teaching tool because it prints each referral in order, which is exactly the iterative process RFC 1034 describes [1]. <code>-x</code> is just the reverse namespace from RFC 1035, with the address octets reversed [3]. <code>+dnssec</code> sets the DO bit and makes the RRSIG and DNSKEY records visible [11].</p>
+        <div class="callout">
+          <strong>Six numbers to keep</strong>
+          <ul>
+            <li><strong>12</strong> &mdash; octets in the DNS header [3].</li>
+            <li><strong>63 / 255</strong> &mdash; maximum label and full-name lengths [3].</li>
+            <li><strong>512 / 4096</strong> &mdash; classic UDP limit and the suggested EDNS starting point [3][6].</li>
+            <li><strong>13 / 12 / 2,047</strong> &mdash; root identities, operators and operational instances on 5 December 2026 [9].</li>
+            <li><strong>16 + 16</strong> &mdash; bits of transaction ID and source-port entropy [12].</li>
+            <li><strong>68</strong> &mdash; years, the approximate maximum TTL the protocol can express [8].</li>
+          </ul>
+        </div>
+        <p>Rapid-fire answers worth having at hand:</p>
+        <table>
+          <thead>
+            <tr><th>Question</th><th>Answer</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>First domain name?</td><td><code>nordu.net</code>, 1 January 1985 [5]</td></tr>
+            <tr><td>First <code>.com</code>?</td><td><code>symbolics.com</code>, 15 March 1985 [5]</td></tr>
+            <tr><td>Concepts and implementation RFCs?</td><td>1034 and 1035, November 1987 [1][3]</td></tr>
+            <tr><td>Original top-level domains?</td><td>ARPA, GOV, EDU, COM, MIL, ORG and countries [4]</td></tr>
+            <tr><td>Which TLD was expected to vanish?</td><td>ARPA [4]</td></tr>
+            <tr><td>13 root servers?</td><td>13 identities, 12 operators, 2,047 instances [9]</td></tr>
+            <tr><td>When did the IANA contract expire?</td><td>1 October 2016 [10]</td></tr>
+          </tbody>
+        </table>
+        <p>Mastery is not memorising that table. It is being able to predict where an answer comes from, why two resolvers can disagree, and which layer can lie: the zone, the cache, the transport or the validator.</p>
+      </section>
+
+      <section class="sources">
+        <h2 id="sources">Sources</h2>
+        <ol>
+          <li class="source"><a href="https://www.rfc-editor.org/rfc/rfc1034">RFC Editor &mdash; RFC 1034: Domain Names: Concepts and Facilities</a></li>
+          <li class="source"><a href="https://www.rfc-editor.org/rfc/rfc882">RFC Editor &mdash; RFC 882: Domain Names: Concepts and Facilities</a></li>
+          <li class="source"><a href="https://www.rfc-editor.org/rfc/rfc1035">RFC Editor &mdash; RFC 1035: Domain Names: Implementation and Specification</a></li>
+          <li class="source"><a href="https://www.rfc-editor.org/rfc/rfc920">RFC Editor &mdash; RFC 920: Domain Requirements</a></li>
+          <li class="source"><a href="https://www.inwx.com/en/blog/first-ever-registered-domain-names">INWX &mdash; The First Ever Registered Domain Names</a></li>
+          <li class="source"><a href="https://www.rfc-editor.org/rfc/rfc6891">RFC Editor &mdash; RFC 6891: Extension Mechanisms for DNS (EDNS(0))</a></li>
+          <li class="source"><a href="https://www.rfc-editor.org/rfc/rfc8484">RFC Editor &mdash; RFC 8484: DNS Queries over HTTPS (DoH)</a></li>
+          <li class="source"><a href="https://www.rfc-editor.org/rfc/rfc2308">RFC Editor &mdash; RFC 2308: Negative Caching of DNS Queries (DNS NCACHE)</a></li>
+          <li class="source"><a href="https://root-servers.org/">Root Server Technical Operations Association &mdash; root-servers.org</a></li>
+          <li class="source"><a href="https://www.icann.org/en/announcements/details/stewardship-of-iana-functions-transitions-to-global-internet-community-as-contract-with-us-government-ends-1-10-2016-en">ICANN &mdash; Stewardship of IANA Functions Transitions to Global Internet Community</a></li>
+          <li class="source"><a href="https://www.rfc-editor.org/rfc/rfc4033">RFC Editor &mdash; RFC 4033: DNS Security Introduction and Requirements</a></li>
+          <li class="source"><a href="https://www.rfc-editor.org/rfc/rfc5452">RFC Editor &mdash; RFC 5452: Measures for Making DNS More Resilient against Forged Answers</a></li>
+        </ol>
+      </section>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>Written and published from a private homelab. Sources are listed with each note.</p>
+    </div>
+  </footer>
+</body>
+</html>
